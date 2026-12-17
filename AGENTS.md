@@ -8,3 +8,4 @@ Notes for AI coding agents (and humans) working on ScreenInk. Start with `README
 - Release builds are ad-hoc signed and not notarized. Version lives in `build.sh` (`VERSION`, `BUILD`) and `CHANGELOG.md`.
 - `-D SNAPSHOT` builds add test logging and overlay PNG snapshots (`SCREENINK_SNAPSHOT_DIR`). Never ship them.
 - `tools/update_test`: headless updater test against the live GitHub release, installing into a temp folder only (build command in its header).
+- `tools/render_menu`: renders a picture of the menu offscreen with the real Color and Thickness rows (build command in its header). Use it instead of opening the real menu.

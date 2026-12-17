@@ -33,9 +33,13 @@ enum Logic {
         return "\(name) (\(pt))"
     }
 
-    /// The menu's thickness list: the presets, plus the current width if it is a custom one ([ and ] keys).
-    static func widthChoices(current: CGFloat) -> [CGFloat] {
-        widthPresets.contains(current) ? widthPresets : (widthPresets + [current]).sorted()
+    /// Which preset the current width is, or nil for a custom size set with [ or ].
+    static func widthPresetIndex(_ w: CGFloat) -> Int? { widthPresets.firstIndex(of: w) }
+
+    /// Height in px of the menu's line preview: 2 pt to 20 pt drawn as 1 to 10 px.
+    static func previewHeight(_ w: CGFloat) -> CGFloat {
+        let c = min(max(w, minWidth), maxWidth)
+        return 1 + (c - minWidth) / (maxWidth - minWidth) * 9
     }
 
     /// A stored color index, or the default when it is missing or out of range.

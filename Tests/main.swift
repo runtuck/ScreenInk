@@ -229,8 +229,12 @@ check(!UpdateError.badResponse("x").message.contains("\u{2014}"), "error text ha
 
 // MARK: Menu thickness choices
 
-check(Logic.widthChoices(current: 5) == Logic.widthPresets, "preset width lists presets")
-check(Logic.widthChoices(current: 7) == [2, 3, 5, 7, 8, 12, 20], "custom width added in order")
+check(Logic.widthPresetIndex(5) == 2, "medium is the third preset")
+check(Logic.widthPresetIndex(7) == nil, "custom width has no preset")
+check(Logic.previewHeight(2) == 1 && Logic.previewHeight(20) == 10, "preview 1 to 10 px")
+check(Logic.previewHeight(99) == 10 && Logic.previewHeight(-5) == 1, "preview clamps")
+check(zip(Logic.widthPresets, Logic.widthPresets.dropFirst()).allSatisfy { Logic.previewHeight($0) < Logic.previewHeight($1) },
+      "previews grow with width")
 check(Logic.widthPresets.allSatisfy { Logic.width(fromStored: Int($0)) == $0 }, "presets are valid stored widths")
 check(Logic.widthPresets.contains(Logic.defaultWidth), "default width is a preset")
 

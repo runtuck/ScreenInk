@@ -389,8 +389,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private var recorderPanel: NSPanel?
     private var statusLine: NSMenuItem!
     private var loginItem: NSMenuItem!
-    private let colorMenu = NSMenu(title: "Color")
-    private let widthMenu = NSMenu(title: "Thickness")
+    private let colorRow = StyleRows.colorRow(colors: palette)
+    private let widthRow = StyleRows.widthRow()
     private let updater = Updater()
     private var updateItem: NSMenuItem!
     private var checkItem: NSMenuItem!
@@ -419,12 +419,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         statusLine = NSMenuItem(title: "", action: nil, keyEquivalent: "")
         statusLine.isEnabled = false
         menu.addItem(statusLine)
-        let colorItem = NSMenuItem(title: "Color", action: nil, keyEquivalent: "")
-        colorItem.submenu = colorMenu
-        menu.addItem(colorItem)
-        let widthItem = NSMenuItem(title: "Thickness", action: nil, keyEquivalent: "")
-        widthItem.submenu = widthMenu
-        menu.addItem(widthItem)
+        menu.addItem(.separator())
+        for item in StyleRows.menuItems(colorRow: colorRow, widthRow: widthRow) { menu.addItem(item) }
+        colorRow.onPick = { [weak self] i in self?.setColor(i) }
+        widthRow.onPick = { [weak self] i in self?.setWidth(Logic.widthPresets[i]) }
+        menu.addItem(.separator())
         menu.addItem(item("Change Shortcut…", #selector(changeShortcut)))
         menu.addItem(.separator())
         loginItem = item("Open at Login", #selector(toggleOpenAtLogin))
@@ -502,68 +501,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     // MARK: Color and thickness
 
     private func rebuildStyleMenus() {
-        colorMenu.removeAllItems()
-        for (i, name) in Logic.colorNames.enumerated() {
-            let m = item(name, #selector(chooseColor(_:)))
-            m.tag = i
-            m.image = swatch(palette[i])
-            m.image?.accessibilityDescription = name
-            m.state = i == overlay.colorIndex ? .on : .off
-            // Same digit as while drawing; works here too while the menu is open.
-            m.keyEquivalent = String(i + 1)
-            m.keyEquivalentModifierMask = []
-            colorMenu.addItem(m)
-        }
-        widthMenu.removeAllItems()
-        for w in Logic.widthChoices(current: overlay.width) {
-            let m = item(Logic.widthLabel(w), #selector(chooseWidth(_:)))
-            m.tag = Int(w)
-            m.image = lineSample(w)
-            m.state = w == overlay.width ? .on : .off
-            widthMenu.addItem(m)
-        }
-        widthMenu.addItem(.separator())
-        let hint = NSMenuItem(title: "Press [ or ] while drawing for any size from 2 to 20 pt", action: nil, keyEquivalent: "")
-        hint.isEnabled = false
-        widthMenu.addItem(hint)
+        colorRow.selected = overlay.colorIndex
+        widthRow.selected = Logic.widthPresetIndex(overlay.width)
+        widthRow.trailingNote = widthRow.selected == nil ? "\(Int(overlay.width)) pt" : nil
     }
 
-    @objc private func chooseColor(_ sender: NSMenuItem) {
-        guard Logic.colorNames.indices.contains(sender.tag) else { return }
-        overlay.colorIndex = sender.tag
-        Prefs.colorIndex = sender.tag
-        refreshMenu()
+    private func setColor(_ i: Int) {
+        guard Logic.colorNames.indices.contains(i) else { return }
+        overlay.colorIndex = i
+        Prefs.colorIndex = i
+        rebuildStyleMenus()
     }
 
-    @objc private func chooseWidth(_ sender: NSMenuItem) {
-        let w = Logic.width(fromStored: sender.tag)
+    private func setWidth(_ w: CGFloat) {
+        let w = Logic.width(fromStored: Double(w))
         overlay.width = w
         Prefs.width = w
-        refreshMenu()
-    }
-
-    private func swatch(_ color: NSColor) -> NSImage {
-        NSImage(size: NSSize(width: 14, height: 14), flipped: false) { r in
-            let path = NSBezierPath(ovalIn: r.insetBy(dx: 1, dy: 1))
-            color.setFill()
-            path.fill()
-            NSColor.tertiaryLabelColor.setStroke()
-            path.lineWidth = 1
-            path.stroke()
-            return true
-        }
-    }
-
-    private func lineSample(_ w: CGFloat) -> NSImage {
-        let img = NSImage(size: NSSize(width: 28, height: 14), flipped: false) { r in
-            let h = 1 + (w - Logic.minWidth) / (Logic.maxWidth - Logic.minWidth) * 9   // 2 pt to 20 pt as 1 to 10 px
-            NSColor.labelColor.setFill()
-            NSBezierPath(roundedRect: NSRect(x: 1, y: (r.height - h) / 2, width: r.width - 2, height: h),
-                         xRadius: h / 2, yRadius: h / 2).fill()
-            return true
-        }
-        img.isTemplate = true
-        return img
+        rebuildStyleMenus()
     }
 
     // MARK: Updates

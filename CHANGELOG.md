@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1
+
+- Color and Thickness now sit right in the menu as a row of color dots and a row of line samples, instead of submenus that could open on different sides.
+- The menu stays open while you choose, so you can set color and thickness together. Hover shows each choice's name; VoiceOver reads and presses each one.
+
 ## 1.2.0
 
 - **Color** and **Thickness** menus in the menu bar menu. Pick a color (with swatches, keys 1 to 6 work while the menu is open) or a thickness from Fine (2 pt) to Heaviest (20 pt). The current choice is checked, and a custom size set with [ or ] while drawing is listed too.

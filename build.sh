@@ -10,11 +10,11 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-VERSION=1.2.0
-BUILD=3
+VERSION=1.2.1
+BUILD=4
 MIN_MACOS=13.0
 MODE=${1:-install}
-SOURCES=(Source/Logic.swift Source/Canvas.swift Source/Updater.swift Source/main.swift)
+SOURCES=(Source/Logic.swift Source/Canvas.swift Source/MenuRows.swift Source/Updater.swift Source/main.swift)
 FRAMEWORKS=(-framework AppKit -framework Carbon -framework ServiceManagement)
 
 run_tests() {

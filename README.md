@@ -69,10 +69,12 @@ Click the ScreenInk icon in the menu bar, choose **Change Shortcut…** and pres
 
 ## Color and thickness from the menu
 
-Click the ScreenInk icon in the menu bar:
+Click the ScreenInk icon in the menu bar. Right in the menu:
 
-- **Color** lists the six colors with a swatch. The current one has a checkmark. While the menu is open you can also press 1 to 6.
-- **Thickness** offers Fine (2 pt), Thin (3 pt), Medium (5 pt), Thick (8 pt), Extra Thick (12 pt) and Heaviest (20 pt). If you set another size with [ or ] while drawing, it shows up there too, checked.
+- **Color** is a row of six dots: red, orange, yellow, green, blue and white. The current one has a ring around it.
+- **Thickness** is a row of six line samples: Fine (2 pt), Thin (3 pt), Medium (5 pt), Thick (8 pt), Extra Thick (12 pt) and Heaviest (20 pt). The current one is highlighted. If you set another size with [ or ] while drawing, the size is shown at the end of the row instead.
+
+Click to choose. The menu stays open, so you can pick a color and a thickness in one go. Hover for each choice's name.
 
 The menu and the keys while drawing change the same settings, and ScreenInk remembers them.
 
