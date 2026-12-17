@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0
+
+- **Color** and **Thickness** menus in the menu bar menu. Pick a color (with swatches, keys 1 to 6 work while the menu is open) or a thickness from Fine (2 pt) to Heaviest (20 pt). The current choice is checked, and a custom size set with [ or ] while drawing is listed too.
+- Menu choices and the keys while drawing stay in sync and are remembered.
+- 1.1.0 users get this through **Update Available** in the menu.
+
 ## 1.1.0
 
 - Update checks, like Desk Deck. ScreenInk asks GitHub for the latest release once a day and shows **Update Available** in the menu (and tints the menu bar icon) when there is one.

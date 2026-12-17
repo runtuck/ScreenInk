@@ -10,8 +10,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-VERSION=1.1.0
-BUILD=2
+VERSION=1.2.0
+BUILD=3
 MIN_MACOS=13.0
 MODE=${1:-install}
 SOURCES=(Source/Logic.swift Source/Canvas.swift Source/Updater.swift Source/main.swift)

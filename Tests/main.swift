@@ -227,5 +227,17 @@ check(!Update.isDue(auto: true, lastChecked: failedAt, now: 100_000 + Update.ret
 check(Update.isDue(auto: true, lastChecked: failedAt, now: 100_000 + Update.retry), "retry after an hour")
 check(!UpdateError.badResponse("x").message.contains("\u{2014}"), "error text has no em dash")
 
+// MARK: Menu thickness choices
+
+check(Logic.widthChoices(current: 5) == Logic.widthPresets, "preset width lists presets")
+check(Logic.widthChoices(current: 7) == [2, 3, 5, 7, 8, 12, 20], "custom width added in order")
+check(Logic.widthPresets.allSatisfy { Logic.width(fromStored: Int($0)) == $0 }, "presets are valid stored widths")
+check(Logic.widthPresets.contains(Logic.defaultWidth), "default width is a preset")
+
+check(Logic.widthLabel(5) == "Medium (5 pt)", "width label preset")
+check(Logic.widthLabel(7) == "7 pt (custom)", "width label custom")
+check(Logic.widthPresets.allSatisfy { !Logic.widthLabel($0).contains("custom") }, "every preset has a name")
+check(Logic.colorNames.count == 6, "six colors for keys 1 to 6")
+
 print("\(passed) passed, \(failures) failed")
 exit(failures == 0 ? 0 : 1)

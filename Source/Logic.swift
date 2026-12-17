@@ -22,6 +22,22 @@ enum Logic {
     static let maxWidth: CGFloat = 20
     static let defaultWidth: CGFloat = 5
 
+    /// Thickness choices offered in the menu bar menu (points).
+    static let widthPresets: [CGFloat] = [2, 3, 5, 8, 12, 20]
+
+    /// Menu label for a thickness, for example "Medium (5 pt)". Custom widths get just the size.
+    static func widthLabel(_ w: CGFloat) -> String {
+        let names: [CGFloat: String] = [2: "Fine", 3: "Thin", 5: "Medium", 8: "Thick", 12: "Extra Thick", 20: "Heaviest"]
+        let pt = "\(Int(w)) pt"
+        guard let name = names[w] else { return "\(pt) (custom)" }
+        return "\(name) (\(pt))"
+    }
+
+    /// The menu's thickness list: the presets, plus the current width if it is a custom one ([ and ] keys).
+    static func widthChoices(current: CGFloat) -> [CGFloat] {
+        widthPresets.contains(current) ? widthPresets : (widthPresets + [current]).sorted()
+    }
+
     /// A stored color index, or the default when it is missing or out of range.
     static func colorIndex(fromStored value: Any?) -> Int {
         guard let n = value as? Int, colorNames.indices.contains(n) else { return defaultColorIndex }

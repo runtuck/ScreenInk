@@ -67,6 +67,15 @@ It works on every display, over full-screen apps and in every Space. Keyboard fo
 
 Click the ScreenInk icon in the menu bar, choose **Change Shortcut…** and press the new combination. It needs Control, or Option together with Command, or a function key on its own (F1 to F20). Esc cancels. If the menu says **Shortcut unavailable, choose another**, pick a different combination.
 
+## Color and thickness from the menu
+
+Click the ScreenInk icon in the menu bar:
+
+- **Color** lists the six colors with a swatch. The current one has a checkmark. While the menu is open you can also press 1 to 6.
+- **Thickness** offers Fine (2 pt), Thin (3 pt), Medium (5 pt), Thick (8 pt), Extra Thick (12 pt) and Heaviest (20 pt). If you set another size with [ or ] while drawing, it shows up there too, checked.
+
+The menu and the keys while drawing change the same settings, and ScreenInk remembers them.
+
 The menu also has **Open at Login** (off until you turn it on) and **About ScreenInk**.
 
 ## Updates
