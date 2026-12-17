@@ -4,6 +4,8 @@
 
 - Color and Thickness now sit right in the menu as a row of color dots and a row of line samples, instead of submenus that could open on different sides.
 - The menu stays open while you choose, so you can set color and thickness together. Hover shows each choice's name; VoiceOver reads and presses each one.
+- ScreenInk's own windows (Change Shortcut, About and its messages) no longer open on top of a full-screen app. They open on your desktop, and macOS switches you there, like any other app. ScreenInk shows a Dock icon only while one of them is open. The drawing overlay still works over full-screen apps.
+- **Update Available** is now bold at the top of the menu, so it is easy to spot.
 
 ## 1.2.0
 

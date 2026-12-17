@@ -2,7 +2,7 @@
 // Installs the latest published ScreenInk into a temporary folder (never the
 // real app), and checks that a bad release leaves the destination untouched.
 //
-//   swiftc -swift-version 5 -o build/update-test Source/Logic.swift Source/Updater.swift tools/update_test/main.swift
+//   swiftc -swift-version 5 -o build/update-test Source/Logic.swift Source/Windows.swift Source/Updater.swift tools/update_test/main.swift
 //   ./build/update-test
 
 import AppKit

@@ -274,11 +274,10 @@ final class Updater: NSObject, URLSessionTaskDelegate {
             try p.run()
         } catch {
             // Installed, but nothing will reopen it: say so before quitting.
-            NSApp.activate(ignoringOtherApps: true)
             let a = NSAlert()
             a.messageText = "ScreenInk \(version) is installed"
             a.informativeText = "Open ScreenInk again from your Applications folder to start using it."
-            a.runModal()
+            Windows.run(a)
         }
         NSApp.terminate(nil)
     }

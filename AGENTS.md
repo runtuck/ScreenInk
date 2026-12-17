@@ -9,3 +9,4 @@ Notes for AI coding agents (and humans) working on ScreenInk. Start with `README
 - `-D SNAPSHOT` builds add test logging and overlay PNG snapshots (`SCREENINK_SNAPSHOT_DIR`). Never ship them.
 - `tools/update_test`: headless updater test against the live GitHub release, installing into a temp folder only (build command in its header).
 - `tools/render_menu`: renders a picture of the menu offscreen with the real Color and Thickness rows (build command in its header). Use it instead of opening the real menu.
+- Every window except the drawing overlay goes through `Source/Windows.swift` (normal level, desktop Space only, regular activation policy while open) so it never opens over a full-screen app. The overlay is the exception on purpose. `Tests/windows` checks this.

@@ -188,6 +188,9 @@ final class OverlayController: CanvasController {
         if let front = NSWorkspace.shared.frontmostApplication, front != NSRunningApplication.current {
             previousApp = front
         }
+        // Menu-bar-only while drawing, even if the About window is open, so activating
+        // ScreenInk never pulls you off a full-screen app's Space (see Windows.swift).
+        if NSApp.activationPolicy() != .accessory { NSApp.setActivationPolicy(.accessory) }
         NSApp.activate(ignoringOtherApps: true)
 
         // Keyboard focus and the hint go to the screen under the mouse.
@@ -276,6 +279,8 @@ final class OverlayController: CanvasController {
             w.ignoresMouseEvents = false
             w.isReleasedWhenClosed = false
             w.animationBehavior = .none
+            // The overlay is the one window that DOES go over full-screen apps: that is the
+            // point of ScreenInk. Every other window is a normal desktop window (Windows.swift).
             w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
 
             let canvas = Canvas(frame: NSRect(origin: .zero, size: screen.frame.size), controller: self)
@@ -444,6 +449,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         menu.addItem(quit)
         statusItem.menu = menu
         installMainMenu()
+        Windows.startWatching()
         updater.onChange = { [weak self] in self?.refreshMenu() }
         refreshMenu()
         updater.start()
@@ -486,6 +492,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         let busy = updater.isChecking || updater.isInstalling
         if let r = updater.available {
             updateItem.title = "Update Available: \(r.version)…"
+            // Bold so it stands out at the top of the menu.
+            updateItem.attributedTitle = NSAttributedString(string: updateItem.title,
+                                                            attributes: [.font: NSFont.boldSystemFont(ofSize: NSFont.systemFontSize)])
             updateItem.isHidden = false
             updateItem.isEnabled = !busy
         } else {
@@ -545,7 +554,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     private func confirmUpdate(_ r: Release) {
-        NSApp.activate(ignoringOtherApps: true)
         let a = NSAlert()
         a.messageText = "Update ScreenInk to \(r.version)?"
         let inPlace = updater.canInstallInPlace
@@ -558,7 +566,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
         a.addButton(withTitle: "What's New")
         a.addButton(withTitle: "Cancel")
-        switch a.runModal() {
+        switch Windows.run(a) {
         case .alertFirstButtonReturn:
             if inPlace {
                 updater.install(r) { [weak self] why in
@@ -575,13 +583,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     private func updateFailed(_ why: String, _ r: Release) {
-        NSApp.activate(ignoringOtherApps: true)
         let a = NSAlert()
         a.messageText = "Couldn't update ScreenInk"
         a.informativeText = "\(why)\n\nNothing was changed. You can download the update from GitHub instead."
         a.addButton(withTitle: "Open Release Page")
         a.addButton(withTitle: "Cancel")
-        if a.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(r.pageURL) }
+        if Windows.run(a) == .alertFirstButtonReturn { NSWorkspace.shared.open(r.pageURL) }
     }
 
     // Opening the menu clears any drawings still on screen.
@@ -620,11 +627,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     private func alert(_ title: String, _ text: String) {
-        NSApp.activate(ignoringOtherApps: true)
         let a = NSAlert()
         a.messageText = title
         a.informativeText = text
-        a.runModal()
+        Windows.run(a)
     }
 
     // MARK: About
@@ -640,14 +646,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         var link = small
         link[.link] = repoURL
         credits.append(NSAttributedString(string: "github.com/runtuck/ScreenInk", attributes: link))
-        NSApp.activate(ignoringOtherApps: true)
+        Windows.willShow()
         NSApp.orderFrontStandardAboutPanel(options: [.credits: credits])
+        for w in NSApp.windows where w.isVisible && w.styleMask.contains(.titled) { Windows.prepare(w) }
     }
 
     // MARK: Shortcut recorder
 
     @objc private func changeShortcut() {
-        NSApp.activate(ignoringOtherApps: true)
+        Windows.willShow()
         if let recorderPanel { recorderPanel.makeKeyAndOrderFront(nil); return }
         let current = hotKey.isRegistered ? shortcut.display : "none"
         hotKey.unregister()   // so the current combo can be re-recorded
@@ -658,6 +665,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         panel.isReleasedWhenClosed = false
         panel.hidesOnDeactivate = false
         panel.delegate = self
+        Windows.prepare(panel)
 
         let recorder = RecorderView(frame: panel.contentView!.bounds)
         let label = NSTextField(labelWithString: "")

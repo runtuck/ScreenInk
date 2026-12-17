@@ -78,6 +78,8 @@ Click to choose. The menu stays open, so you can pick a color and a thickness in
 
 The menu and the keys while drawing change the same settings, and ScreenInk remembers them.
 
+ScreenInk's windows (Change Shortcut, About, update messages) open on your desktop, never on top of a full-screen app; macOS switches you to the desktop while one is open, and ScreenInk shows a Dock icon until you close it. Drawing still works over full-screen apps.
+
 The menu also has **Open at Login** (off until you turn it on) and **About ScreenInk**.
 
 ## Updates
