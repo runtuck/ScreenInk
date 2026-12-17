@@ -1,16 +1,23 @@
 name: Release
 
-# Push a tag like v1.0.0 to build a universal ScreenInk.app and publish it as a GitHub Release.
+# Optional cloud build of a release. Releases are normally built and published
+# locally (see "Releasing" in AGENTS.md): GitHub's macOS runners were often not
+# available in time, and a run GitHub cancels for that reason can't skip itself,
+# so tag pushes no longer start this workflow. Run it by hand from the Actions
+# tab ("Run workflow") with the tag, for example v1.2.1, if you want a cloud build.
 # The app is ad-hoc signed and not notarized (see the README for the Gatekeeper step).
 on:
-  push:
-    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build, for example v1.2.1 (must already be pushed)"
+        required: true
 
 permissions:
   contents: write
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ inputs.tag }}
   cancel-in-progress: false
 
 jobs:
@@ -20,15 +27,26 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 20
     steps:
+      - name: Check the tag format
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Tag must look like v1.2.3, got: $TAG" >&2
+            exit 1
+          fi
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          ref: refs/tags/${{ env.TAG }}
           persist-credentials: false
 
       - name: Check the tag matches build.sh
         run: |
           version=$(sed -n 's/^VERSION=//p' build.sh)
-          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "Tag $GITHUB_REF_NAME does not match VERSION=$version in build.sh" >&2
+          if [ "v$version" != "$TAG" ]; then
+            echo "Tag $TAG does not match VERSION=$version in build.sh" >&2
             exit 1
           fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
@@ -41,22 +59,22 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           notes=$(awk -v v="$VERSION" '$0 ~ "^## " v {f=1; next} /^## / {f=0} f' CHANGELOG.md)
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+          if gh release view "$TAG" >/dev/null 2>&1; then
             # Already published (for example by hand while this job waited for a runner).
             # Never replace or mix assets: the zip and its .sha256 must come from the same build.
-            have=$(gh release view "$GITHUB_REF_NAME" --json assets -q '.assets[].name')
+            have=$(gh release view "$TAG" --json assets -q '.assets[].name')
             zip="ScreenInk-$VERSION.zip"
             has_zip=$(grep -cxF "$zip" <<<"$have" || true)
             has_sum=$(grep -cxF "$zip.sha256" <<<"$have" || true)
             if [ "$has_zip" = 1 ] && [ "$has_sum" = 1 ]; then
               echo "The release already has $zip and its checksum. Leaving them as they are."
             elif [ "$has_zip" = 0 ] && [ "$has_sum" = 0 ]; then
-              gh release upload "$GITHUB_REF_NAME" "dist/$zip" "dist/$zip.sha256"
+              gh release upload "$TAG" "dist/$zip" "dist/$zip.sha256"
             else
               echo "The release has only one of $zip and $zip.sha256. Fix it by hand so both come from one build." >&2
               exit 1
             fi
           else
-            gh release create "$GITHUB_REF_NAME" "dist/ScreenInk-$VERSION.zip" "dist/ScreenInk-$VERSION.zip.sha256" \
+            gh release create "$TAG" "dist/ScreenInk-$VERSION.zip" "dist/ScreenInk-$VERSION.zip.sha256" \
               --title "ScreenInk $VERSION" --notes "$notes"
           fi

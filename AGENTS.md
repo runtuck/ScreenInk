@@ -10,3 +10,12 @@ Notes for AI coding agents (and humans) working on ScreenInk. Start with `README
 - `tools/update_test`: headless updater test against the live GitHub release, installing into a temp folder only (build command in its header).
 - `tools/render_menu`: renders a picture of the menu offscreen with the real Color and Thickness rows (build command in its header). Use it instead of opening the real menu.
 - Every window except the drawing overlay goes through `Source/Windows.swift` (normal level, desktop Space only, regular activation policy while open) so it never opens over a full-screen app. The overlay is the exception on purpose. `Tests/windows` checks this.
+
+## Releasing
+
+1. Bump `VERSION` and `BUILD` in `build.sh`, add the `CHANGELOG.md` section, commit, tag `vX.Y.Z`.
+2. `./build.sh release` from the tagged commit (clean tree): runs the tests, builds the universal zip and its `.sha256`.
+3. Push `main` and the tag, then `gh release create vX.Y.Z --verify-tag --title "ScreenInk X.Y.Z" --notes "<CHANGELOG section>" dist/ScreenInk-X.Y.Z.zip dist/ScreenInk-X.Y.Z.zip.sha256`.
+4. Download both files back from the release and check `shasum -a 256 -c`.
+
+Tag pushes do not start GitHub Actions: macOS runners were often unavailable, and a run GitHub cancels can't skip itself, so it emailed failures. The workflow is manual only (`workflow_dispatch`).

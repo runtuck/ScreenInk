@@ -6,6 +6,7 @@
 - The menu stays open while you choose, so you can set color and thickness together. Hover shows each choice's name; VoiceOver reads and presses each one.
 - ScreenInk's own windows (Change Shortcut, About and its messages) no longer open on top of a full-screen app. They open on your desktop, and macOS switches you there, like any other app. ScreenInk shows a Dock icon only while one of them is open. The drawing overlay still works over full-screen apps.
 - **Update Available** is now bold at the top of the menu, so it is easy to spot.
+- Releases are now built and verified locally and published to GitHub Releases. Pushing a tag no longer starts a GitHub Actions run, which failed (and sent failure emails) when GitHub had no macOS runner free. The cloud build can still be started by hand.
 
 ## 1.2.0
 

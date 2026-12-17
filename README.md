@@ -127,7 +127,7 @@ The app is one small Swift/AppKit program:
 - `Source/Logic.swift`: shortcut rules, settings validation and drawing math (unit tested in `Tests/main.swift`)
 - `tools/render_frames/`: renders overlay frames offscreen with the app's own drawing code (used for the screenshots and the video)
 
-Releases are built by GitHub Actions (`.github/workflows/release.yml`) when a `v*` tag is pushed. Builds are ad-hoc signed only; they are not notarized.
+Releases are built with `./build.sh release` (universal zip plus `.sha256`) from the tagged commit and published as a GitHub Release. A cloud build (`.github/workflows/release.yml`) can also be started by hand from the Actions tab. Builds are ad-hoc signed only; they are not notarized.
 
 ## License
 
