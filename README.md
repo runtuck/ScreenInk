@@ -1,0 +1,111 @@
+# ScreenInk
+
+Draw arrows and boxes right on your Mac's screen. Press a shortcut, drag, and point at the thing you are talking about. Great for screen shares, recordings and quick demos.
+
+ScreenInk lives in the menu bar. No Dock icon, no windows, no account.
+
+![ScreenInk drawing an arrow and boxes over a dashboard](docs/screenshot.png)
+
+## Download
+
+Get the latest `ScreenInk-x.y.z.zip` from [Releases](https://github.com/runtuck/ScreenInk/releases). It is a universal app for Apple silicon and Intel Macs and needs macOS 13 Ventura or later.
+
+To check the download, compare its checksum with the `.sha256` file on the release page:
+
+```sh
+shasum -a 256 ~/Downloads/ScreenInk-1.0.0.zip
+```
+
+## Install
+
+1. Unzip it and drag **ScreenInk.app** into your **Applications** folder.
+2. Open it. The first time, macOS says it "can't be verified" (or "cannot be opened because Apple cannot check it"). That is expected: ScreenInk is free and is not notarized by Apple. Click **Done** (or **Cancel**).
+3. Open **System Settings > Privacy & Security**, scroll down to the message about ScreenInk, and click **Open Anyway**. Confirm with your password or Touch ID, then click **Open**.
+
+You only do this once. On macOS 13 and 14 you can also right-click ScreenInk.app, choose **Open**, then **Open** again.
+
+Prefer Terminal? This removes the download quarantine flag instead:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/ScreenInk.app
+```
+
+**Permissions:** none. ScreenInk does not need Accessibility, Screen Recording or Input Monitoring access.
+
+## Use
+
+Press **Control-Option-Shift-D** (shown as ⌃⌥⇧D).
+
+| Press | What happens |
+| --- | --- |
+| Shortcut once | Arrow mode. Click where the arrow should point, then drag out the tail. |
+| Shortcut twice | Box mode. Drag from corner to corner. |
+| Shortcut a third time | Cancel. |
+
+One drag draws one shape. The shape stays on screen and you can keep working (clicks pass through it). **Your next click anywhere clears everything.** Press the shortcut again to add another shape before clicking.
+
+Keys while the overlay is up:
+
+| Key | Action |
+| --- | --- |
+| 1 to 6 | Color: red, orange, yellow, green, blue, white |
+| [ and ] | Thinner or thicker (2 to 20 pt) |
+| Shift (hold while dragging) | Arrows snap to 45 degrees, boxes become squares |
+| A | Arrow |
+| B or R | Box |
+| C | Clear all shapes |
+| Command-Z | Undo the last shape |
+| Esc | Cancel and clear |
+
+The hint at the top of the screen shows the tool, color and thickness, for example `Arrow · Red · 5 pt · press again for Box`. ScreenInk remembers your color and thickness.
+
+![The hint at the top of the screen while drawing](docs/hint.png)
+
+It works on every display, over full-screen apps and in every Space. Keyboard focus goes back to the app you were using when you finish.
+
+## Change the shortcut
+
+Click the ScreenInk icon in the menu bar, choose **Change Shortcut…** and press the new combination. It needs Control, or Option together with Command, or a function key on its own (F1 to F20). Esc cancels. If the menu says **Shortcut unavailable, choose another**, pick a different combination.
+
+The menu also has **Open at Login** (off until you turn it on) and **About ScreenInk**.
+
+## Uninstall
+
+1. Click the menu bar icon and choose **Quit ScreenInk**.
+2. If you turned on Open at Login, turn it off first (or remove ScreenInk in System Settings > General > Login Items).
+3. Drag ScreenInk.app from Applications to the Trash.
+4. Optional, removes its settings:
+
+```sh
+defaults delete com.runtuck.screenink
+```
+
+## Privacy
+
+- No network access. ScreenInk never connects to the internet.
+- No account, no analytics, no tracking.
+- Nothing is recorded. It does not capture your screen or your keystrokes. It only sees its own shortcut and the clicks on its own overlay, and it only notices that you clicked somewhere else so it can clear the drawing.
+- The only things it saves are your shortcut, color and thickness, in its own preferences (`com.runtuck.screenink`).
+
+## Build from source
+
+You need the Xcode Command Line Tools (`xcode-select --install`). From the repository root:
+
+```sh
+./build.sh            # build for this Mac and install to ~/Applications
+./build.sh test       # run the unit tests
+./build.sh release    # universal build, no install: dist/ScreenInk-<version>.zip and .sha256
+```
+
+The app is one small Swift/AppKit program:
+
+- `Source/main.swift`: menu bar app, global shortcut (Carbon hot key), overlay windows
+- `Source/Canvas.swift`: drawing, the hint, mouse and key input
+- `Source/Logic.swift`: shortcut rules, settings validation and drawing math (unit tested in `Tests/main.swift`)
+- `tools/render_frames/`: renders overlay frames offscreen with the app's own drawing code (used for the screenshots and the video)
+
+Releases are built by GitHub Actions (`.github/workflows/release.yml`) when a `v*` tag is pushed. Builds are ad-hoc signed only; they are not notarized.
+
+## License
+
+[MIT](LICENSE). Free and open source.
