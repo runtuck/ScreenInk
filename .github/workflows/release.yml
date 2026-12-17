@@ -9,9 +9,16 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   release:
+    # Apple silicon runner. build.sh compiles both arm64 and x86_64 slices with
+    # swiftc -target, so the zip is universal whichever runner picks it up.
     runs-on: macos-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -35,7 +42,20 @@ jobs:
         run: |
           notes=$(awk -v v="$VERSION" '$0 ~ "^## " v {f=1; next} /^## / {f=0} f' CHANGELOG.md)
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "dist/ScreenInk-$VERSION.zip" "dist/ScreenInk-$VERSION.zip.sha256" --clobber
+            # Already published (for example by hand while this job waited for a runner).
+            # Never replace or mix assets: the zip and its .sha256 must come from the same build.
+            have=$(gh release view "$GITHUB_REF_NAME" --json assets -q '.assets[].name')
+            zip="ScreenInk-$VERSION.zip"
+            has_zip=$(grep -cxF "$zip" <<<"$have" || true)
+            has_sum=$(grep -cxF "$zip.sha256" <<<"$have" || true)
+            if [ "$has_zip" = 1 ] && [ "$has_sum" = 1 ]; then
+              echo "The release already has $zip and its checksum. Leaving them as they are."
+            elif [ "$has_zip" = 0 ] && [ "$has_sum" = 0 ]; then
+              gh release upload "$GITHUB_REF_NAME" "dist/$zip" "dist/$zip.sha256"
+            else
+              echo "The release has only one of $zip and $zip.sha256. Fix it by hand so both come from one build." >&2
+              exit 1
+            fi
           else
             gh release create "$GITHUB_REF_NAME" "dist/ScreenInk-$VERSION.zip" "dist/ScreenInk-$VERSION.zip.sha256" \
               --title "ScreenInk $VERSION" --notes "$notes"

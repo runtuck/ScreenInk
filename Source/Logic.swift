@@ -153,3 +153,135 @@ enum Logic {
         return "\(tool.rawValue) · \(color) · \(Int(width)) pt · \(next)"
     }
 }
+
+// MARK: - Update check (pure parts; the network code is in Updater.swift)
+
+/// A plain major.minor.patch version, as used in release tags like v1.2.3.
+struct Version: Comparable, CustomStringConvertible {
+    let major: Int, minor: Int, patch: Int
+
+    /// Accepts "1.2.3" or "v1.2.3". Digits only, three parts, no leading zeros, no suffixes.
+    init?(_ text: String) {
+        var s = Substring(text)
+        if s.hasPrefix("v") { s = s.dropFirst() }
+        let parts = s.split(separator: ".", omittingEmptySubsequences: false)
+        guard parts.count == 3 else { return nil }
+        var nums: [Int] = []
+        for p in parts {
+            guard !p.isEmpty, p.count <= 6, p.allSatisfy({ $0.isASCII && $0.isNumber }),
+                  p == "0" || !p.hasPrefix("0"), let n = Int(p) else { return nil }
+            nums.append(n)
+        }
+        (major, minor, patch) = (nums[0], nums[1], nums[2])
+    }
+
+    var description: String { "\(major).\(minor).\(patch)" }
+
+    static func < (a: Version, b: Version) -> Bool {
+        (a.major, a.minor, a.patch) < (b.major, b.minor, b.patch)
+    }
+}
+
+/// A release that passed every check in `Update.parseRelease`.
+struct Release: Equatable {
+    let version: Version
+    let pageURL: URL      // the release page on github.com ("What's New")
+    let zipURL: URL
+    let checksumURL: URL
+
+    static func == (a: Release, b: Release) -> Bool {
+        a.version == b.version && a.pageURL == b.pageURL && a.zipURL == b.zipURL && a.checksumURL == b.checksumURL
+    }
+}
+
+enum UpdateError: Error, Equatable {
+    case badResponse(String)
+
+    var message: String {
+        switch self { case .badResponse(let why): return "Couldn't check: \(why)." }
+    }
+}
+
+enum Update {
+    static let owner = "runtuck"
+    static let repo = "ScreenInk"
+    static let apiURL = URL(string: "https://api.github.com/repos/\(owner)/\(repo)/releases/latest")!
+    static let userAgent = "ScreenInk-update-check"
+    static let maxResponseBytes = 256 * 1024
+    static let maxZipBytes = 50 * 1024 * 1024
+    static let day: TimeInterval = 86_400
+    static let retry: TimeInterval = 3_600
+    /// Checks are triggered by an hourly timer, so allow a little early.
+    static let slack: TimeInterval = 300
+
+    /// Hosts a release download may come from: github.com, then its asset storage after the redirect.
+    static let downloadHosts: Set<String> = [
+        "github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com",
+    ]
+
+    static func isAllowedDownload(_ url: URL?) -> Bool {
+        guard let url, url.scheme == "https", let host = url.host?.lowercased(),
+              url.user == nil, url.password == nil, url.port == nil || url.port == 443 else { return false }
+        return downloadHosts.contains(host)
+    }
+
+    static func zipName(_ v: Version) -> String { "\(repo)-\(v).zip" }
+
+    /// Reads the GitHub "latest release" JSON and checks everything ScreenInk will rely on.
+    static func parseRelease(_ data: Data) -> Result<Release, UpdateError> {
+        guard data.count <= maxResponseBytes,
+              let obj = try? JSONSerialization.jsonObject(with: data),
+              let json = obj as? [String: Any] else { return .failure(.badResponse("unexpected reply")) }
+        guard (json["draft"] as? Bool) != true, (json["prerelease"] as? Bool) != true else {
+            return .failure(.badResponse("not a final release"))
+        }
+        guard let tag = json["tag_name"] as? String, tag.hasPrefix("v"), let version = Version(tag) else {
+            return .failure(.badResponse("unexpected version tag"))
+        }
+        let base = "https://github.com/\(owner)/\(repo)/releases/"
+        guard let page = json["html_url"] as? String, page == base + "tag/\(tag)", let pageURL = URL(string: page) else {
+            return .failure(.badResponse("unexpected release page"))
+        }
+        guard let assets = json["assets"] as? [[String: Any]] else { return .failure(.badResponse("no downloads")) }
+        let zip = zipName(version)
+        func asset(_ name: String) -> URL? {
+            let matches = assets.filter { ($0["name"] as? String) == name }
+            guard matches.count == 1, let s = matches[0]["browser_download_url"] as? String,
+                  s == base + "download/\(tag)/\(name)", let url = URL(string: s), isAllowedDownload(url) else { return nil }
+            return url
+        }
+        guard let zipURL = asset(zip), let sumURL = asset(zip + ".sha256") else {
+            return .failure(.badResponse("the release is missing its download"))
+        }
+        return .success(Release(version: version, pageURL: pageURL, zipURL: zipURL, checksumURL: sumURL))
+    }
+
+    /// Reads a `shasum -a 256` line ("<64 hex>  ScreenInk-1.2.3.zip") and returns the lowercase hash.
+    static func parseChecksum(_ text: String, fileName: String) -> String? {
+        let lines = text.split(whereSeparator: \.isNewline).filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+        guard lines.count == 1 else { return nil }
+        let fields = lines[0].split(separator: " ", omittingEmptySubsequences: true)
+        guard fields.count == 2 else { return nil }
+        var name = fields[1]
+        if name.hasPrefix("*") { name = name.dropFirst() }   // binary-mode marker
+        let hash = fields[0].lowercased()
+        guard name == fileName, hash.count == 64, hash.allSatisfy({ $0.isHexDigit && $0.isASCII }) else { return nil }
+        return hash
+    }
+
+    /// True when an automatic check is due: on, and at least a day since the last one.
+    /// A clock that went backwards counts as due.
+    static func isDue(auto: Bool, lastChecked: Double?, now: Double) -> Bool {
+        guard auto else { return false }
+        guard let last = lastChecked, last.isFinite, last <= now else { return true }
+        return now - last >= day - slack
+    }
+
+    /// The time to store after a failed check, so the next try comes an hour later, not a day.
+    static func checkedAfterFailure(now: Double) -> Double { now - day + retry }
+
+    static func isNewer(_ latest: Version?, than current: Version?) -> Bool {
+        guard let latest, let current else { return false }
+        return latest > current
+    }
+}

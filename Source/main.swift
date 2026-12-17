@@ -389,6 +389,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private var recorderPanel: NSPanel?
     private var statusLine: NSMenuItem!
     private var loginItem: NSMenuItem!
+    private let updater = Updater()
+    private var updateItem: NSMenuItem!
+    private var checkItem: NSMenuItem!
+    private var autoItem: NSMenuItem!
+    private var updateStatusItem: NSMenuItem!
 
     func applicationDidFinishLaunching(_ n: Notification) {
         hotKey = HotKey { [weak self] in self?.overlay.begin() }
@@ -406,6 +411,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         let menu = NSMenu()
         menu.autoenablesItems = false
         menu.delegate = self
+        updateItem = item("Update Available", #selector(offerUpdate))
+        updateItem.isHidden = true
+        menu.addItem(updateItem)
         statusLine = NSMenuItem(title: "", action: nil, keyEquivalent: "")
         statusLine.isEnabled = false
         menu.addItem(statusLine)
@@ -413,6 +421,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         menu.addItem(.separator())
         loginItem = item("Open at Login", #selector(toggleOpenAtLogin))
         menu.addItem(loginItem)
+        menu.addItem(.separator())
+        checkItem = item("Check for Updates…", #selector(checkForUpdates))
+        menu.addItem(checkItem)
+        autoItem = item("Check for Updates Automatically (Once a Day)", #selector(toggleAutoUpdates))
+        menu.addItem(autoItem)
+        updateStatusItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+        updateStatusItem.isEnabled = false
+        menu.addItem(updateStatusItem)
+        menu.addItem(.separator())
         menu.addItem(item("About ScreenInk", #selector(showAbout)))
         menu.addItem(.separator())
         let quit = NSMenuItem(title: "Quit ScreenInk", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
@@ -420,7 +437,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         menu.addItem(quit)
         statusItem.menu = menu
         installMainMenu()
+        updater.onChange = { [weak self] in self?.refreshMenu() }
         refreshMenu()
+        updater.start()
         #if SNAPSHOT
         print("[launch] shortcut=\(shortcut.display) registered=\(hotKey.isRegistered) menu=\(statusLine.title)")
         fflush(stdout)
@@ -455,6 +474,84 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             ? "\(shortcut.display) once = arrow, twice = box"
             : "Shortcut unavailable, choose another"
         loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
+
+        let busy = updater.isChecking || updater.isInstalling
+        if let r = updater.available {
+            updateItem.title = "Update Available: \(r.version)…"
+            updateItem.isHidden = false
+            updateItem.isEnabled = !busy
+        } else {
+            updateItem.isHidden = true
+        }
+        checkItem.isEnabled = !busy
+        autoItem.state = updater.auto ? .on : .off
+        updateStatusItem.title = updater.statusText
+        // Tint the menu bar icon while an update is waiting, like Desk Deck.
+        statusItem.button?.contentTintColor = updater.available == nil ? nil : .controlAccentColor
+    }
+
+    // MARK: Updates
+
+    @objc private func toggleAutoUpdates() {
+        updater.auto.toggle()
+    }
+
+    @objc private func checkForUpdates() {
+        updater.check { [weak self] result in
+            guard let self else { return }
+            switch result {
+            case .success(let r?):
+                self.confirmUpdate(r)
+            case .success(nil):
+                self.alert("ScreenInk is up to date", "You have version \(self.updater.current?.description ?? "?"), the latest.")
+            case .failure(let f):
+                self.alert("Couldn't check for updates", f.message)
+            }
+        }
+    }
+
+    @objc private func offerUpdate() {
+        if let r = updater.available { confirmUpdate(r) }
+    }
+
+    private func confirmUpdate(_ r: Release) {
+        NSApp.activate(ignoringOtherApps: true)
+        let a = NSAlert()
+        a.messageText = "Update ScreenInk to \(r.version)?"
+        let inPlace = updater.canInstallInPlace
+        if inPlace {
+            a.informativeText = "ScreenInk downloads version \(r.version) from GitHub, checks it against the release checksum, replaces this copy and reopens. You have \(updater.current?.description ?? "an older version")."
+            a.addButton(withTitle: "Update")
+        } else {
+            a.informativeText = "ScreenInk can't replace itself where it is now. Download version \(r.version) from GitHub and drag it into your Applications folder."
+            a.addButton(withTitle: "Download")
+        }
+        a.addButton(withTitle: "What's New")
+        a.addButton(withTitle: "Cancel")
+        switch a.runModal() {
+        case .alertFirstButtonReturn:
+            if inPlace {
+                updater.install(r) { [weak self] why in
+                    self?.updateFailed(why, r)
+                }
+            } else {
+                NSWorkspace.shared.open(r.pageURL)
+            }
+        case .alertSecondButtonReturn:
+            NSWorkspace.shared.open(r.pageURL)
+        default:
+            break
+        }
+    }
+
+    private func updateFailed(_ why: String, _ r: Release) {
+        NSApp.activate(ignoringOtherApps: true)
+        let a = NSAlert()
+        a.messageText = "Couldn't update ScreenInk"
+        a.informativeText = "\(why)\n\nNothing was changed. You can download the update from GitHub instead."
+        a.addButton(withTitle: "Open Release Page")
+        a.addButton(withTitle: "Cancel")
+        if a.runModal() == .alertFirstButtonReturn { NSWorkspace.shared.open(r.pageURL) }
     }
 
     // Opening the menu clears any drawings still on screen.

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0
+
+- Update checks, like Desk Deck. ScreenInk asks GitHub for the latest release once a day and shows **Update Available** in the menu (and tints the menu bar icon) when there is one.
+- One-click update: downloads the release from GitHub, verifies its checksum, bundle id, version and signature, replaces the app and reopens it. Any failed check leaves your copy untouched.
+- **Check for Updates…** and **Check for Updates Automatically (Once a Day)** in the menu. Automatic checks are on by default and can be turned off.
+- The update check is the only network access. Nothing about you or your Mac is sent.
+- Note for 1.0.0 users: 1.0.0 has no update check, so download 1.1.0 from the Releases page once. Later versions arrive through the menu.
+
 ## 1.0.0
 
 First public release.

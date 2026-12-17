@@ -129,5 +129,103 @@ check(Logic.hintText(tool: .box, colorIndex: 4, width: 12) == "Box · Blue · 12
 check(Logic.hintText(tool: .box, colorIndex: 99, width: 3).contains("Red"), "hint bad index falls back")
 check(!Logic.hintText(tool: .arrow, colorIndex: 1, width: 5).contains("\u{2014}"), "hint has no em dash")
 
+// MARK: Update check: versions
+
+check(Version("1.2.3")?.description == "1.2.3", "version parse")
+check(Version("v10.0.42")?.description == "10.0.42", "version with v")
+for bad in ["", "1.2", "1.2.3.4", "1.2.x", "v1.2.3-beta", "01.2.3", "1..3", " 1.2.3", "1.2.3 ", "+1.2.3", "1.2.٣", "V1.2.3", "1234567.0.0"] {
+    check(Version(bad) == nil, "version rejects '\(bad)'")
+}
+check(Version("1.10.0")! > Version("1.9.9")!, "minor compares numerically")
+check(Version("2.0.0")! > Version("1.99.99")!, "major wins")
+check(Version("1.0.1")! > Version("1.0.0")!, "patch")
+check(!(Version("1.0.0")! > Version("1.0.0")!), "equal is not newer")
+check(Update.isNewer(Version("1.1.0"), than: Version("1.0.0")), "isNewer yes")
+check(!Update.isNewer(Version("1.0.0"), than: Version("1.1.0")), "older is not newer")
+check(!Update.isNewer(nil, than: Version("1.0.0")) && !Update.isNewer(Version("9.0.0"), than: nil), "isNewer with missing")
+
+// MARK: Update check: release JSON
+
+func releaseJSON(tag: String = "v1.2.0", page: String? = nil, zip: String? = nil, sumURL: String? = nil,
+                 draft: Bool = false, pre: Bool = false, extraAsset: Bool = false) -> Data {
+    let base = "https://github.com/runtuck/ScreenInk/releases/"
+    let v = tag.hasPrefix("v") ? String(tag.dropFirst()) : tag
+    let zipName = "ScreenInk-\(v).zip"
+    var assets: [[String: Any]] = [
+        ["name": zipName, "browser_download_url": zip ?? base + "download/\(tag)/\(zipName)"],
+        ["name": zipName + ".sha256", "browser_download_url": sumURL ?? base + "download/\(tag)/\(zipName).sha256"],
+    ]
+    if extraAsset { assets.append(assets[0]) }
+    let obj: [String: Any] = ["tag_name": tag, "html_url": page ?? base + "tag/\(tag)", "draft": draft,
+                              "prerelease": pre, "assets": assets]
+    return try! JSONSerialization.data(withJSONObject: obj)
+}
+
+if case .success(let r) = Update.parseRelease(releaseJSON()) {
+    check(r.version.description == "1.2.0", "release version")
+    check(r.pageURL.absoluteString == "https://github.com/runtuck/ScreenInk/releases/tag/v1.2.0", "release page")
+    check(r.zipURL.absoluteString.hasSuffix("/download/v1.2.0/ScreenInk-1.2.0.zip"), "release zip")
+    check(r.checksumURL.absoluteString.hasSuffix("ScreenInk-1.2.0.zip.sha256"), "release checksum url")
+} else { check(false, "good release parses") }
+
+func rejects(_ d: Data, _ name: String) {
+    if case .failure = Update.parseRelease(d) { check(true, name) } else { check(false, name) }
+}
+rejects(Data("not json".utf8), "rejects non-JSON")
+rejects(Data("[]".utf8), "rejects array")
+rejects(Data(count: Update.maxResponseBytes + 1), "rejects oversize reply")
+rejects(releaseJSON(tag: "1.2.0"), "rejects tag without v")
+rejects(releaseJSON(tag: "v1.2.0-rc1"), "rejects pre-release tag")
+rejects(releaseJSON(draft: true), "rejects draft")
+rejects(releaseJSON(pre: true), "rejects prerelease flag")
+rejects(releaseJSON(page: "https://evil.example/runtuck/ScreenInk/releases/tag/v1.2.0"), "rejects foreign page")
+rejects(releaseJSON(page: "http://github.com/runtuck/ScreenInk/releases/tag/v1.2.0"), "rejects http page")
+rejects(releaseJSON(page: "https://github.com/someone/ScreenInk/releases/tag/v1.2.0"), "rejects other repo page")
+rejects(releaseJSON(zip: "https://evil.example/runtuck/ScreenInk/releases/download/v1.2.0/ScreenInk-1.2.0.zip"), "rejects foreign zip host")
+rejects(releaseJSON(zip: "https://github.com/someone/ScreenInk/releases/download/v1.2.0/ScreenInk-1.2.0.zip"), "rejects other repo zip")
+rejects(releaseJSON(zip: "https://github.com/runtuck/ScreenInk/releases/download/v1.1.0/ScreenInk-1.2.0.zip"), "rejects zip from another tag")
+rejects(releaseJSON(sumURL: "http://github.com/runtuck/ScreenInk/releases/download/v1.2.0/ScreenInk-1.2.0.zip.sha256"), "rejects http checksum")
+rejects(releaseJSON(extraAsset: true), "rejects duplicate asset names")
+rejects(try! JSONSerialization.data(withJSONObject: ["tag_name": "v1.2.0",
+        "html_url": "https://github.com/runtuck/ScreenInk/releases/tag/v1.2.0", "assets": []]), "rejects missing assets")
+
+// MARK: Update check: hosts
+
+check(Update.isAllowedDownload(URL(string: "https://github.com/runtuck/ScreenInk/releases/download/v1/x.zip")), "github.com allowed")
+check(Update.isAllowedDownload(URL(string: "https://objects.githubusercontent.com/x")), "objects host allowed")
+check(Update.isAllowedDownload(URL(string: "https://release-assets.githubusercontent.com/x")), "release-assets host allowed")
+check(!Update.isAllowedDownload(URL(string: "http://github.com/x")), "http rejected")
+check(!Update.isAllowedDownload(URL(string: "https://github.com.evil.example/x")), "lookalike host rejected")
+check(!Update.isAllowedDownload(URL(string: "https://evilgithub.com/x")), "suffix host rejected")
+check(!Update.isAllowedDownload(URL(string: "https://user@github.com/x")), "userinfo rejected")
+check(!Update.isAllowedDownload(URL(string: "https://github.com:8443/x")), "odd port rejected")
+check(!Update.isAllowedDownload(nil), "nil rejected")
+
+// MARK: Update check: checksum file
+
+let hash = String(repeating: "ab", count: 32)
+check(Update.parseChecksum("\(hash)  ScreenInk-1.2.0.zip\n", fileName: "ScreenInk-1.2.0.zip") == hash, "checksum parses")
+check(Update.parseChecksum("\(hash.uppercased())  ScreenInk-1.2.0.zip", fileName: "ScreenInk-1.2.0.zip") == hash, "checksum lowercased")
+check(Update.parseChecksum("\(hash) *ScreenInk-1.2.0.zip", fileName: "ScreenInk-1.2.0.zip") == hash, "binary marker ok")
+check(Update.parseChecksum("\(hash)  ScreenInk-1.1.0.zip", fileName: "ScreenInk-1.2.0.zip") == nil, "wrong file name")
+check(Update.parseChecksum("\(hash.dropLast())  ScreenInk-1.2.0.zip", fileName: "ScreenInk-1.2.0.zip") == nil, "short hash")
+check(Update.parseChecksum("\(hash.dropLast())g  ScreenInk-1.2.0.zip", fileName: "ScreenInk-1.2.0.zip") == nil, "non-hex hash")
+check(Update.parseChecksum("\(hash)  ScreenInk-1.2.0.zip\n\(hash)  other.zip", fileName: "ScreenInk-1.2.0.zip") == nil, "two lines rejected")
+check(Update.parseChecksum("", fileName: "ScreenInk-1.2.0.zip") == nil, "empty rejected")
+
+// MARK: Update check: schedule
+
+check(Update.isDue(auto: true, lastChecked: nil, now: 1000), "never checked is due")
+check(!Update.isDue(auto: false, lastChecked: nil, now: 1000), "auto off never due")
+check(!Update.isDue(auto: true, lastChecked: 1000, now: 1000 + Update.day - Update.slack - 1), "within a day not due")
+check(Update.isDue(auto: true, lastChecked: 1000, now: 1000 + Update.day - Update.slack), "hourly timer a little early still due")
+check(Update.isDue(auto: true, lastChecked: 1000, now: 1000 + Update.day), "a day later due")
+check(Update.isDue(auto: true, lastChecked: 5000, now: 1000), "clock went back is due")
+check(Update.isDue(auto: true, lastChecked: .nan, now: 1000), "garbage time is due")
+let failedAt = Update.checkedAfterFailure(now: 100_000)
+check(!Update.isDue(auto: true, lastChecked: failedAt, now: 100_000 + Update.retry - Update.slack - 1), "retry waits an hour")
+check(Update.isDue(auto: true, lastChecked: failedAt, now: 100_000 + Update.retry), "retry after an hour")
+check(!UpdateError.badResponse("x").message.contains("\u{2014}"), "error text has no em dash")
+
 print("\(passed) passed, \(failures) failed")
 exit(failures == 0 ? 0 : 1)

@@ -69,6 +69,16 @@ Click the ScreenInk icon in the menu bar, choose **Change Shortcut…** and pres
 
 The menu also has **Open at Login** (off until you turn it on) and **About ScreenInk**.
 
+## Updates
+
+ScreenInk checks GitHub for a newer release once a day. When one is out, the menu bar icon turns your accent color and the menu shows **Update Available: 1.2.0…**. Choose it, then **Update**: ScreenInk downloads the release from GitHub, checks it against the release checksum, its bundle id, version and signature, replaces itself and reopens. If any check fails, nothing is changed and you can download the release by hand instead.
+
+- **Check for Updates…** checks right now.
+- **Check for Updates Automatically (Once a Day)** is on by default. Click it to turn automatic checks off.
+- The line under it shows the result of the last check.
+
+If ScreenInk is running from somewhere it can't write to (for example straight from Downloads), the update button opens the release page instead.
+
 ## Uninstall
 
 1. Click the menu bar icon and choose **Quit ScreenInk**.
@@ -82,10 +92,10 @@ defaults delete com.runtuck.screenink
 
 ## Privacy
 
-- No network access. ScreenInk never connects to the internet.
+- The update check is the only network access. Once a day (or when you choose **Check for Updates…**) ScreenInk asks `api.github.com` for the latest release of `runtuck/ScreenInk`. No cookies, no identifiers, nothing about you or your Mac is sent. Updates are only downloaded from GitHub when you click **Update**. Turn the check off with **Check for Updates Automatically** in the menu.
 - No account, no analytics, no tracking.
 - Nothing is recorded. It does not capture your screen or your keystrokes. It only sees its own shortcut and the clicks on its own overlay, and it only notices that you clicked somewhere else so it can clear the drawing.
-- The only things it saves are your shortcut, color and thickness, in its own preferences (`com.runtuck.screenink`).
+- The only things it saves are your shortcut, color, thickness, the automatic update setting and the time of the last check, in its own preferences (`com.runtuck.screenink`).
 
 ## Build from source
 
