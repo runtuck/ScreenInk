@@ -22,6 +22,14 @@ enum Logic {
     static let maxWidth: CGFloat = 20
     static let defaultWidth: CGFloat = 5
 
+    /// Keys that only exist once someone has used ScreenInk. If any is set, they are not new.
+    static let usageKeys = ["colorIndex", "lineWidth", "shortcutKeyCode", "lastUpdateCheck", "autoCheckUpdates"]
+
+    /// The welcome window shows once, on a real first launch (not to people upgrading).
+    static func shouldShowWelcome(alreadyShown: Bool, storedKeys: Set<String>) -> Bool {
+        !alreadyShown && storedKeys.isDisjoint(with: usageKeys)
+    }
+
     /// Thickness choices offered in the menu bar menu (points).
     static let widthPresets: [CGFloat] = [2, 3, 5, 8, 12, 20]
 

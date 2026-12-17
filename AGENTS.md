@@ -19,3 +19,4 @@ Notes for AI coding agents (and humans) working on ScreenInk. Start with `README
 4. Download both files back from the release and check `shasum -a 256 -c`.
 
 Tag pushes do not start GitHub Actions: macOS runners were often unavailable, and a run GitHub cancels can't skip itself, so it emailed failures. The workflow is manual only (`workflow_dispatch`).
+- `tools/render_welcome`: renders the first-run window offscreen (build command in its header). Prefer offscreen renders and headless tests to on-screen testing; ask Tucker before any on-screen test.

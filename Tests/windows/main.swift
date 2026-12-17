@@ -44,5 +44,10 @@ let high = NSWindow(contentRect: .zero, styleMask: .titled, backing: .buffered, 
 high.level = .floating
 check(!Windows.isDesktopOnly(high), "floating level caught")
 
+// The first-run window is a normal desktop window too.
+let welcome = WelcomeWindow(shortcut: "⌃⌥⇧D", loginOn: false)
+check(Windows.isDesktopOnly(welcome), "welcome window stays on the desktop")
+check(welcome.styleMask.contains(.titled) && welcome.styleMask.contains(.closable), "welcome is a normal titled window")
+
 print("\(passed) passed, \(failures) failed")
 exit(failures == 0 ? 0 : 1)

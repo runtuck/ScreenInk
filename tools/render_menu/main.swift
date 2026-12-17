@@ -3,7 +3,7 @@
 // the menu (text items, background, separators) is an approximation of macOS.
 //
 //   swiftc -swift-version 5 -o build/render-menu Source/Logic.swift Source/Canvas.swift \
-//     Source/MenuRows.swift tools/render_menu/main.swift
+//     Source/MenuRows.swift Source/Windows.swift Source/Welcome.swift tools/render_menu/main.swift
 //   ./build/render-menu out.png
 
 import AppKit
@@ -71,6 +71,7 @@ func menuPanel(dark: Bool, color: Int, width w: CGFloat) -> NSView {
     text("Check for Updates Automatically (Once a Day)", check: true)
     text("Up to date (checked Today, 9:41 PM).", dim: true)
     sep()
+    text("How to Use ScreenInk…")
     text("About ScreenInk")
     sep()
     text("Quit ScreenInk", key: "⌘Q")

@@ -243,5 +243,14 @@ check(Logic.widthLabel(7) == "7 pt (custom)", "width label custom")
 check(Logic.widthPresets.allSatisfy { !Logic.widthLabel($0).contains("custom") }, "every preset has a name")
 check(Logic.colorNames.count == 6, "six colors for keys 1 to 6")
 
+// MARK: First-run window
+
+check(Logic.shouldShowWelcome(alreadyShown: false, storedKeys: []), "brand new user sees welcome")
+check(Logic.shouldShowWelcome(alreadyShown: false, storedKeys: ["NSStatusItem Preferred Position Item-0"]), "unrelated keys still new")
+check(!Logic.shouldShowWelcome(alreadyShown: true, storedKeys: []), "only once")
+for k in Logic.usageKeys {
+    check(!Logic.shouldShowWelcome(alreadyShown: false, storedKeys: [k]), "upgrading user with \(k) skips welcome")
+}
+
 print("\(passed) passed, \(failures) failed")
 exit(failures == 0 ? 0 : 1)

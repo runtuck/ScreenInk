@@ -397,6 +397,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private let colorRow = StyleRows.colorRow(colors: palette)
     private let widthRow = StyleRows.widthRow()
     private let updater = Updater()
+    private var welcome: WelcomeWindow?
     private var updateItem: NSMenuItem!
     private var checkItem: NSMenuItem!
     private var autoItem: NSMenuItem!
@@ -442,6 +443,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         updateStatusItem.isEnabled = false
         menu.addItem(updateStatusItem)
         menu.addItem(.separator())
+        menu.addItem(item("How to Use ScreenInk…", #selector(showWelcome)))
         menu.addItem(item("About ScreenInk", #selector(showAbout)))
         menu.addItem(.separator())
         let quit = NSMenuItem(title: "Quit ScreenInk", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
@@ -452,7 +454,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         Windows.startWatching()
         updater.onChange = { [weak self] in self?.refreshMenu() }
         refreshMenu()
+        let d = UserDefaults.standard
+        let firstRun = Logic.shouldShowWelcome(alreadyShown: d.bool(forKey: "welcomeShown"),
+                                               storedKeys: Set(d.dictionaryRepresentation().keys))
+        d.set(true, forKey: "welcomeShown")
         updater.start()
+        if firstRun { showWelcome() }
         #if SNAPSHOT
         print("[launch] shortcut=\(shortcut.display) registered=\(hotKey.isRegistered) menu=\(statusLine.title)")
         fflush(stdout)
@@ -504,7 +511,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         autoItem.state = updater.auto ? .on : .off
         updateStatusItem.title = updater.statusText
         // Tint the menu bar icon while an update is waiting, like Desk Deck.
-        statusItem.button?.contentTintColor = updater.available == nil ? nil : .controlAccentColor
+        statusItem.button?.contentTintColor = updater.available == nil ? nil : inkRed
     }
 
     // MARK: Color and thickness
@@ -633,6 +640,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         Windows.run(a)
     }
 
+    // MARK: Welcome (first launch, and "How to Use ScreenInk…")
+
+    @objc private func showWelcome() {
+        if let welcome {
+            Windows.willShow()
+            welcome.makeKeyAndOrderFront(nil)
+            return
+        }
+        let w = WelcomeWindow(shortcut: hotKey.isRegistered ? shortcut.display : Shortcut.load().display,
+                              loginOn: SMAppService.mainApp.status == .enabled)
+        w.onTry = { [weak self] in
+            // Let the window close and macOS settle before the overlay takes the screen.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self?.overlay.begin() }
+        }
+        w.onLoginChange = { [weak self, weak w] on in
+            guard let self else { return }
+            if on != (SMAppService.mainApp.status == .enabled) { self.toggleOpenAtLogin() }
+            w?.setLogin(SMAppService.mainApp.status == .enabled)
+        }
+        w.delegate = self
+        welcome = w
+        Windows.willShow()
+        w.center()
+        w.makeKeyAndOrderFront(nil)
+    }
+
     // MARK: About
 
     @objc private func showAbout() {
@@ -717,6 +750,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     func windowWillClose(_ n: Notification) {
+        if (n.object as? NSWindow) === welcome { welcome = nil; return }
         guard (n.object as? NSPanel) === recorderPanel else { return }
         recorderPanel = nil
         hotKey.register(shortcut)   // restore if cancelled; re-registers the same combo if just saved

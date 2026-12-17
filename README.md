@@ -32,6 +32,10 @@ xattr -dr com.apple.quarantine /Applications/ScreenInk.app
 
 **Permissions:** none. ScreenInk does not need Accessibility, Screen Recording or Input Monitoring access.
 
+## First launch
+
+The first time you open ScreenInk a small welcome window appears on your desktop. It shows the shortcut, a **Try It Now** button that starts an arrow right away, and an **Open ScreenInk at login** checkbox (off unless you tick it). After that ScreenInk lives in the menu bar. **How to Use ScreenInk…** in the menu brings the window back.
+
 ## Use
 
 Press **Control-Option-Shift-D** (shown as ⌃⌥⇧D).

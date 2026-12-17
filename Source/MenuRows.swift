@@ -162,7 +162,7 @@ enum StyleRows {
         let choices = Logic.widthPresets.map { w in
             ChoiceRow.Choice(name: Logic.widthLabel(w)) { r, selected in
                 if selected {
-                    NSColor.controlAccentColor.withAlphaComponent(0.35).setFill()
+                    inkRed.withAlphaComponent(0.35).setFill()
                     NSBezierPath(roundedRect: r.insetBy(dx: 2, dy: 1), xRadius: 6, yRadius: 6).fill()
                 }
                 let h = Logic.previewHeight(w)

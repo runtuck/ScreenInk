@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.2
+
+- First launch now opens a small welcome window on your desktop: it shows your shortcut, has a **Try It Now** button that starts an arrow right away, and an **Open ScreenInk at login** checkbox (off by default). It shows once, and not to people upgrading. **How to Use ScreenInk…** in the menu opens it again.
+- ScreenInk's own red is now its accent: the selected thickness and the menu bar icon when an update is waiting.
+
 ## 1.2.1
 
 - Color and Thickness now sit right in the menu as a row of color dots and a row of line samples, instead of submenus that could open on different sides.
