@@ -13,7 +13,7 @@ Get the latest `ScreenInk-x.y.z.zip` from [Releases](https://github.com/runtuck/
 To check the download, compare its checksum with the `.sha256` file on the release page:
 
 ```sh
-shasum -a 256 ~/Downloads/ScreenInk-1.0.0.zip
+shasum -a 256 ~/Downloads/ScreenInk-x.y.z.zip
 ```
 
 ## Install
@@ -88,7 +88,7 @@ The menu also has **Open at Login** (off until you turn it on) and **About Scree
 
 ## Updates
 
-ScreenInk checks GitHub for a newer release once a day. When one is out, the menu bar icon turns your accent color and the menu shows **Update Available: 1.2.0…**. Choose it, then **Update**: ScreenInk downloads the release from GitHub, checks it against the release checksum, its bundle id, version and signature, replaces itself and reopens. If any check fails, nothing is changed and you can download the release by hand instead.
+ScreenInk checks GitHub for a newer release once a day. When one is out, the menu bar icon turns red and the menu shows **Update Available: x.y.z…**. Choose it, then **Update**: ScreenInk downloads the release from GitHub, checks it against the release checksum, its bundle id, version and signature, replaces itself and reopens. If any check fails, nothing is changed and you can download the release by hand instead.
 
 - **Check for Updates…** checks right now.
 - **Check for Updates Automatically (Once a Day)** is on by default. Click it to turn automatic checks off.
@@ -96,10 +96,16 @@ ScreenInk checks GitHub for a newer release once a day. When one is out, the men
 
 If ScreenInk is running from somewhere it can't write to (for example straight from Downloads), the update button opens the release page instead.
 
+## Open at Login
+
+Use **Open at Login** in the ScreenInk menu. If it shows **Needs Approval in System Settings**, click it and switch ScreenInk on in **System Settings > General > Login Items**.
+
+If you added ScreenInk to **Open at Login** in System Settings yourself (or an early version was added that way), that entry is separate from the menu's checkbox and macOS doesn't let ScreenInk see it without extra permissions. So the menu can show Open at Login unchecked while ScreenInk still opens at login. To tidy up: open **System Settings > General > Login Items**, remove ScreenInk from the **Open at Login** list with the minus button, then turn on **Open at Login** from the ScreenInk menu if you want it.
+
 ## Uninstall
 
 1. Click the menu bar icon and choose **Quit ScreenInk**.
-2. If you turned on Open at Login, turn it off first (or remove ScreenInk in System Settings > General > Login Items).
+2. If you turned on Open at Login, turn it off first, and remove ScreenInk from System Settings > General > Login Items if it is listed there.
 3. Drag ScreenInk.app from Applications to the Trash.
 4. Optional, removes its settings:
 

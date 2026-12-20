@@ -308,6 +308,13 @@ enum Update {
     /// The time to store after a failed check, so the next try comes an hour later, not a day.
     static func checkedAfterFailure(now: Double) -> Double { now - day + retry }
 
+    /// A stored check result only counts for the version that made it. After an update
+    /// or a downgrade, it is stale: show nothing from it and check again.
+    static func storedCheckIsValid(checkedBy: String?, running: Version?) -> Bool {
+        guard let checkedBy, let stored = Version(checkedBy), let running else { return false }
+        return stored == running
+    }
+
     static func isNewer(_ latest: Version?, than current: Version?) -> Bool {
         guard let latest, let current else { return false }
         return latest > current

@@ -252,5 +252,14 @@ for k in Logic.usageKeys {
     check(!Logic.shouldShowWelcome(alreadyShown: false, storedKeys: [k]), "upgrading user with \(k) skips welcome")
 }
 
+// MARK: Stored update check vs running version
+
+check(Update.storedCheckIsValid(checkedBy: "1.2.3", running: Version("1.2.3")), "same version keeps stored check")
+check(!Update.storedCheckIsValid(checkedBy: "1.2.2", running: Version("1.2.1")), "downgrade drops stored check")
+check(!Update.storedCheckIsValid(checkedBy: "1.2.2", running: Version("1.2.3")), "update drops stored check")
+check(!Update.storedCheckIsValid(checkedBy: nil, running: Version("1.2.3")), "check from before 1.2.3 is re-done")
+check(!Update.storedCheckIsValid(checkedBy: "junk", running: Version("1.2.3")), "garbage version dropped")
+check(!Update.storedCheckIsValid(checkedBy: "1.2.3", running: nil), "unknown running version dropped")
+
 print("\(passed) passed, \(failures) failed")
 exit(failures == 0 ? 0 : 1)

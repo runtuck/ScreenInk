@@ -494,7 +494,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         statusLine.title = hotKey.isRegistered
             ? "\(shortcut.display) once = arrow, twice = box"
             : "Shortcut unavailable, choose another"
-        loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
+        // Open at Login reflects ScreenInk's own login item (SMAppService). Waiting for approval in
+        // System Settings shows as a dash. A login item added by hand in System Settings is a
+        // separate, older kind that apps can't see without asking for extra permissions; the
+        // README explains how to remove it.
+        switch SMAppService.mainApp.status {
+        case .enabled:
+            loginItem.state = .on
+            loginItem.title = "Open at Login"
+            loginItem.toolTip = nil
+        case .requiresApproval:
+            loginItem.state = .mixed
+            loginItem.title = "Open at Login (Needs Approval in System Settings)"
+            loginItem.toolTip = "Turn ScreenInk on in System Settings > General > Login Items."
+        default:
+            loginItem.state = .off
+            loginItem.title = "Open at Login"
+            loginItem.toolTip = nil
+        }
 
         let busy = updater.isChecking || updater.isInstalling
         if let r = updater.available {
@@ -614,6 +631,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     @objc private func toggleOpenAtLogin() {
         let service = SMAppService.mainApp
+        if service.status == .requiresApproval {
+            SMAppService.openSystemSettingsLoginItems()
+            return
+        }
         if service.status != .enabled, Bundle.main.bundlePath.contains("/AppTranslocation/") {
             alert("Move ScreenInk to Applications first",
                   "macOS is running ScreenInk from a temporary location. Drag it into your Applications folder, open it from there, then turn on Open at Login.")

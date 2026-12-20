@@ -13,6 +13,7 @@ final class Updater: NSObject, URLSessionTaskDelegate {
     private let defaults = UserDefaults.standard
     private let autoKey = "autoCheckUpdates"
     private let checkedKey = "lastUpdateCheck"
+    private let checkedByKey = "lastUpdateCheckVersion"   // the ScreenInk version that ran that check
 
     let current = Version(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
 
@@ -48,10 +49,14 @@ final class Updater: NSObject, URLSessionTaskDelegate {
 
     private var lastChecked: Double? {
         get {
-            guard let v = defaults.object(forKey: checkedKey) as? Double, v.isFinite else { return nil }
+            guard let v = defaults.object(forKey: checkedKey) as? Double, v.isFinite,
+                  Update.storedCheckIsValid(checkedBy: defaults.string(forKey: checkedByKey), running: current) else { return nil }
             return v
         }
-        set { defaults.set(newValue, forKey: checkedKey) }
+        set {
+            defaults.set(newValue, forKey: checkedKey)
+            defaults.set(current?.description, forKey: checkedByKey)
+        }
     }
 
     func start() {

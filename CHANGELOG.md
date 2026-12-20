@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.3
+
+- The update status line no longer shows an old result after you update or go back to an older copy. ScreenInk checks again instead, and shows **Update Available** if a newer version is out.
+- **Open at Login** now shows when macOS is waiting for your approval, and clicking it then opens System Settings > Login Items.
+- README: version-neutral examples, and how to remove an Open at Login entry that was added in System Settings by hand.
+
 ## 1.2.2
 
 - First launch now opens a small welcome window on your desktop: it shows your shortcut, has a **Try It Now** button that starts an arrow right away, and an **Open ScreenInk at login** checkbox (off by default). It shows once, and not to people upgrading. **How to Use ScreenInk…** in the menu opens it again.
