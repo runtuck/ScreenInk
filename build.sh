@@ -10,11 +10,11 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-VERSION=1.2.3
-BUILD=6
+VERSION=1.2.4
+BUILD=7
 MIN_MACOS=13.0
 MODE=${1:-install}
-SOURCES=(Source/Logic.swift Source/Canvas.swift Source/MenuRows.swift Source/Windows.swift Source/Welcome.swift Source/Updater.swift Source/main.swift)
+SOURCES=(Source/Logic.swift Source/Canvas.swift Source/StyleItems.swift Source/Windows.swift Source/Welcome.swift Source/Updater.swift Source/main.swift)
 FRAMEWORKS=(-framework AppKit -framework Carbon -framework ServiceManagement)
 
 run_tests() {
@@ -23,6 +23,8 @@ run_tests() {
     ./build/logic-tests
     swiftc -swift-version 5 -o build/window-tests Source/Windows.swift Source/Welcome.swift Tests/windows/main.swift -framework AppKit
     ./build/window-tests
+    swiftc -swift-version 5 -o build/menu-tests Source/Logic.swift Source/Canvas.swift Source/StyleItems.swift Tests/menu/main.swift -framework AppKit
+    ./build/menu-tests
 }
 
 compile() { # $1 = arch, $2 = output

@@ -1,9 +1,9 @@
 // Renders a picture of the ScreenInk menu offscreen (no real menu is opened).
-// The Color and Thickness rows are the app's real ChoiceRow views; the rest of
-// the menu (text items, background, separators) is an approximation of macOS.
+// The Color and Thickness items come from the app's real StyleItems (titles,
+// images, checkmarks, keys); the menu chrome is an approximation of macOS.
 //
 //   swiftc -swift-version 5 -o build/render-menu Source/Logic.swift Source/Canvas.swift \
-//     Source/MenuRows.swift Source/Windows.swift Source/Welcome.swift tools/render_menu/main.swift
+//     Source/StyleItems.swift Source/Windows.swift Source/Welcome.swift tools/render_menu/main.swift
 //   ./build/render-menu out.png
 
 import AppKit
@@ -45,23 +45,41 @@ func menuPanel(dark: Bool, color: Int, width w: CGFloat) -> NSView {
         panel.addSubview(line)
         y += 11
     }
-    func row(_ v: ChoiceRow) {
-        v.frame = NSRect(x: 2, y: y, width: panelWidth - 4, height: v.frame.height)
-        panel.addSubview(v)
-        y += v.frame.height
+    func item(_ m: NSMenuItem) {
+        if m.isHidden { return }
+        let header = m.action == nil && (m.title == "Color" || m.title == "Thickness")
+        if header { text(m.title, small: true); return }
+        if let img = m.image {
+            let iv = NSImageView(image: img)
+            iv.frame = NSRect(x: 22, y: y + 5, width: img.size.width, height: 14)
+            iv.contentTintColor = .labelColor
+            panel.addSubview(iv)
+        }
+        let f = NSTextField(labelWithString: m.title)
+        f.font = .menuFont(ofSize: 0)
+        f.textColor = m.isEnabled ? .labelColor : .secondaryLabelColor
+        f.frame = NSRect(x: 52, y: y + 3, width: panelWidth - 110, height: 18)
+        panel.addSubview(f)
+        if m.state == .on {
+            let c = NSTextField(labelWithString: "✓")
+            c.frame = NSRect(x: 8, y: y + 3, width: 14, height: 18)
+            panel.addSubview(c)
+        }
+        if !m.keyEquivalent.isEmpty {
+            let k = NSTextField(labelWithString: m.keyEquivalent)
+            k.textColor = .tertiaryLabelColor
+            k.alignment = .right
+            k.frame = NSRect(x: panelWidth - 70, y: y + 3, width: 56, height: 18)
+            panel.addSubview(k)
+        }
+        y += 24
     }
 
     text("⌃⌥⇧D once = arrow, twice = box", dim: true)
     sep()
-    text("Color", small: true)
-    let c = StyleRows.colorRow(colors: palette)
-    c.selected = color
-    row(c)
-    text("Thickness", small: true)
-    let t = StyleRows.widthRow()
-    t.selected = Logic.widthPresetIndex(w)
-    t.trailingNote = t.selected == nil ? "\(Int(w)) pt" : nil
-    row(t)
+    let style = StyleItems()
+    style.update(colorIndex: color, width: w)
+    style.items.forEach(item)
     sep()
     text("Change Shortcut…")
     sep()

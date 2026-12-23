@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.4
+
+- Fixed: Color and Thickness could show as headings with nothing to pick. The color dots and line samples were custom views, which macOS 26 sized to zero and which menu bar organizers (such as MenuStack) can't copy when they show ScreenInk's menu inside their own. They are now ordinary menu items with swatches and checkmarks, still right in the menu with no submenus.
+- Color and Thickness labels are now proper non-clickable section headings.
+- Keyboard and VoiceOver work for every color and thickness.
+
 ## 1.2.3
 
 - The update status line no longer shows an old result after you update or go back to an older copy. ScreenInk checks again instead, and shows **Update Available** if a newer version is out.

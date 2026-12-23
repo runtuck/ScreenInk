@@ -8,7 +8,7 @@ Notes for AI coding agents (and humans) working on ScreenInk. Start with `README
 - Release builds are ad-hoc signed and not notarized. Version lives in `build.sh` (`VERSION`, `BUILD`) and `CHANGELOG.md`.
 - `-D SNAPSHOT` builds add test logging and overlay PNG snapshots (`SCREENINK_SNAPSHOT_DIR`). Never ship them.
 - `tools/update_test`: headless updater test against the live GitHub release, installing into a temp folder only (build command in its header).
-- `tools/render_menu`: renders a picture of the menu offscreen with the real Color and Thickness rows (build command in its header). Use it instead of opening the real menu.
+- `tools/render_menu`: renders a picture of the menu offscreen with the real Color and Thickness items (build command in its header). Use it instead of opening the real menu.
 - Every window except the drawing overlay goes through `Source/Windows.swift` (normal level, desktop Space only, regular activation policy while open) so it never opens over a full-screen app. The overlay is the exception on purpose. `Tests/windows` checks this.
 
 ## Releasing
@@ -20,3 +20,4 @@ Notes for AI coding agents (and humans) working on ScreenInk. Start with `README
 
 Tag pushes do not start GitHub Actions: macOS runners were often unavailable, and a run GitHub cancels can't skip itself, so it emailed failures. The workflow is manual only (`workflow_dispatch`).
 - `tools/render_welcome`: renders the first-run window offscreen (build command in its header). Prefer offscreen renders and headless tests to on-screen testing; ask Tucker before any on-screen test.
+- Menu items must stay plain NSMenuItems (no custom views): menu bar organizers like MenuStack re-show the menu through Accessibility and copy titled items only. `Tests/menu` checks this.

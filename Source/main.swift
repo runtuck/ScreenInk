@@ -394,8 +394,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private var recorderPanel: NSPanel?
     private var statusLine: NSMenuItem!
     private var loginItem: NSMenuItem!
-    private let colorRow = StyleRows.colorRow(colors: palette)
-    private let widthRow = StyleRows.widthRow()
+    private let styleItems = StyleItems()
     private let updater = Updater()
     private var welcome: WelcomeWindow?
     private var updateItem: NSMenuItem!
@@ -426,9 +425,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         statusLine.isEnabled = false
         menu.addItem(statusLine)
         menu.addItem(.separator())
-        for item in StyleRows.menuItems(colorRow: colorRow, widthRow: widthRow) { menu.addItem(item) }
-        colorRow.onPick = { [weak self] i in self?.setColor(i) }
-        widthRow.onPick = { [weak self] i in self?.setWidth(Logic.widthPresets[i]) }
+        styleItems.items.forEach(menu.addItem)
+        styleItems.onColor = { [weak self] i in self?.setColor(i) }
+        styleItems.onWidth = { [weak self] w in self?.setWidth(w) }
         menu.addItem(.separator())
         menu.addItem(item("Change Shortcut…", #selector(changeShortcut)))
         menu.addItem(.separator())
@@ -534,9 +533,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     // MARK: Color and thickness
 
     private func rebuildStyleMenus() {
-        colorRow.selected = overlay.colorIndex
-        widthRow.selected = Logic.widthPresetIndex(overlay.width)
-        widthRow.trailingNote = widthRow.selected == nil ? "\(Int(overlay.width)) pt" : nil
+        styleItems.update(colorIndex: overlay.colorIndex, width: overlay.width)
     }
 
     private func setColor(_ i: Int) {
